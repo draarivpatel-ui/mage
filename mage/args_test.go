@@ -2,6 +2,7 @@ package mage
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -33,43 +34,20 @@ not coughing
 	}
 }
 
-func TestDefaultTargetWithRequiredArg(t *testing.T) {
+func TestDefaultTargetWithArgs(t *testing.T) {
 	stderr := &bytes.Buffer{}
-	stdout := &bytes.Buffer{}
 	inv := Invocation{
 		Dir:    "./testdata/defaultargs",
 		Stderr: stderr,
-		Stdout: stdout,
+		Stdout: &bytes.Buffer{},
 		Args:   []string{"build", "hello"},
 	}
-	code := Invoke(inv)
-	if code != 0 {
-		t.Log(stderr.String())
-		t.Fatalf("expected 0, but got %v", code)
+	if code := Invoke(inv); code != 1 {
+		t.Fatalf("expected 1, but got %v, stderr:\n%s", code, stderr)
 	}
-	actual := stdout.String()
-	expected := "got: hello\n"
-	if actual != expected {
-		t.Fatalf("output is not expected:\n%q", actual)
-	}
-}
-
-func TestDefaultTargetWithRequiredArgMissing(t *testing.T) {
-	stderr := &bytes.Buffer{}
-	stdout := &bytes.Buffer{}
-	inv := Invocation{
-		Dir:    "./testdata/defaultargs",
-		Stderr: stderr,
-		Stdout: stdout,
-	}
-	code := Invoke(inv)
-	if code != 2 {
-		t.Log("stderr:", stderr)
-		t.Log("stdout:", stdout)
-		t.Fatalf("expected code 2, but got %v", code)
-	}
-	if actual, want := stderr.String(), "not enough arguments for target \"Build\", expected 1, got 0\n"; actual != want {
-		t.Fatalf("output is not expected:\n%q", actual)
+	want := `default target "Build" takes arguments, but a default target can only take a context.Context`
+	if got := stderr.String(); !strings.Contains(got, want) {
+		t.Fatalf("expected stderr to contain %q, got:\n%s", want, got)
 	}
 }
 

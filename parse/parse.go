@@ -416,7 +416,9 @@ func PrimaryPackage(gocmd, path string, files []string, multiline bool) (*PkgInf
 		return nil, err
 	}
 
-	setDefault(info)
+	if err := setDefault(info); err != nil {
+		return nil, err
+	}
 	setAliases(info)
 	return info, nil
 }
@@ -829,7 +831,7 @@ func sanitizeSynopsis(f *doc.Func) string {
 	return synopsis
 }
 
-func setDefault(pi *PkgInfo) {
+func setDefault(pi *PkgInfo) error {
 	for _, v := range pi.DocPkg.Vars {
 		for x, name := range v.Names {
 			if name != "Default" {
@@ -846,12 +848,17 @@ func setDefault(pi *PkgInfo) {
 			f, err := getFunction(spec.Values[0], pi)
 			if err != nil {
 				log.Println("warning: default declaration malformed:", err)
-				return
+				return nil
+			}
+			if len(f.Args) > 0 {
+				// "mage foo" could mean the target foo, or the default target with the argument foo.
+				return fmt.Errorf("default target %q takes arguments, but a default target can only take a context.Context", f.TargetName())
 			}
 			pi.DefaultFunc = f
-			return
+			return nil
 		}
 	}
+	return nil
 }
 
 func lit2string(l *ast.BasicLit) (string, bool) {
